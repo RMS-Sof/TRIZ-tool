@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Systematic TRIZ Contradiction Resolver</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --glass-bg: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        body {
+            margin: 0;
+            padding: 2rem;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .glass-container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-weight: 300;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 1rem;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .select-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #e0e0e0;
+        }
+
+        select {
+            padding: 0.8rem;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.2);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+        }
+
+        select option {
+            background: #2a5298;
+            color: #fff;
+        }
+
+        #results {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .principle-card {
+            background: rgba(0, 0, 0, 0.1);
+            border-left: 4px solid var(--primary);
+            padding: 1.2rem;
+            border-radius: 8px;
+            transition: transform 0.2s ease;
+        }
+
+        .principle-card:hover {
+            transform: translateX(5px);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .principle-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            color: #8bb4e7;
+        }
+
+        .principle-desc {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #d1d5db;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            font-style: italic;
+            color: #b0bec5;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-container">
+        <h1>Systematic TRIZ Contradiction Resolver</h1>
+        
+        <div class="control-group">
+            <div class="select-wrapper">
+                <label for="improving">Feature to Improve</label>
+                <select id="improving" onchange="resolveContradiction()">
+                    <option value="" disabled selected>Select parameter...</option>
+                    <option value="speed">Speed / Velocity</option>
+                    <option value="complexity">System Complexity</option>
+                    <option value="productivity">Productivity</option>
+                    <option value="adaptability">Adaptability / Versatility</option>
+                </select>
+            </div>
+            
+            <div class="select-wrapper">
+                <label for="worsening">Worsening Feature</label>
+                <select id="worsening" onchange="resolveContradiction()">
+                    <option value="" disabled selected>Select parameter...</option>
+                    <option value="reliability">Reliability</option>
+                    <option value="complexity">System Complexity</option>
+                    <option value="energy">Energy Used by Object</option>
+                    <option value="accuracy">Accuracy of Measurement</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="results">
+            <div class="empty-state">Select an improving and worsening feature to generate heuristic principles.</div>
+        </div>
+    </div>
+
+    <script>
+        // Core TRIZ Principles Taxonomy
+        const principles = {
+            1: { title: "Segmentation", desc: "Divide an object into independent parts, or make an object easy to disassemble." },
+            2: { title: "Taking Out", desc: "Separate an interfering part or property from an object, or single out the only necessary part of an object." },
+            10: { title: "Preliminary Action", desc: "Perform, before it is needed, the required change of an object (either fully or partially)." },
+            13: { title: "The Other Way Round", desc: "Invert the action(s) used to solve the problem (e.g., instead of cooling an object, heat it)." },
+            15: { title: "Dynamics", desc: "Allow (or design) the characteristics of an object, external environment, or process to change to be optimal or to find an optimal operating condition." },
+            28: { title: "Mechanics Substitution", desc: "Replace a mechanical means with a sensory (optical, acoustic, taste or smell) means." },
+            35: { title: "Parameter Changes", desc: "Change an object's physical state (e.g. to a gas, liquid, or solid)." }
+        };
+
+        // Simplified Contradiction Matrix mapping (Improving_Worsening -> [Principle IDs])
+        const matrix = {
+            'speed_reliability': [13, 28, 10],
+            'speed_complexity': [1, 15, 2],
+            'complexity_reliability': [2, 13, 35],
+            'complexity_energy': [15, 28, 10],
+            'productivity_accuracy': [10, 28, 35],
+            'productivity_complexity': [1, 15, 2],
+            'adaptability_complexity': [15, 1, 28],
+            'adaptability_reliability': [13, 35, 10]
+        };
+
+        function resolveContradiction() {
+            const improving = document.getElementById('improving').value;
+            const worsening = document.getElementById('worsening').value;
+            const resultsDiv = document.getElementById('results');
+
+            if (!improving || !worsening) return;
+
+            if (improving === worsening) {
+                resultsDiv.innerHTML = `<div class="empty-state">Parameters must be distinct to form a contradiction.</div>`;
+                return;
+            }
+
+            const key = `${improving}_${worsening}`;
+            const keyReversed = `${worsening}_${improving}`;
+            
+            // Search matrix for exact or reversed match
+            let suggestedIds = matrix[key] || matrix[keyReversed];
+
+            resultsDiv.innerHTML = ''; // Clear previous
+
+            if (suggestedIds) {
+                suggestedIds.forEach(id => {
+                    const principle = principles[id];
+                    resultsDiv.innerHTML += `
+                        <div class="principle-card">
+                            <div class="principle-title">Principle ${id}: ${principle.title}</div>
+                            <div class="principle-desc">${principle.desc}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                resultsDiv.innerHTML = `<div class="empty-state">No direct principles mapped for this specific subset in the demonstrator. Try evaluating First Principles manually.</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
